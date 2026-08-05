@@ -40,8 +40,12 @@ app.add_middleware(
 )
 
 # Companies House API base
+import os
 CH_BASE = "https://api.company-information.service.gov.uk"
 CH_TIMEOUT = 15.0
+CH_API_KEY = os.environ.get("CH_API_KEY", "")
+if not CH_API_KEY:
+    print("WARNING: CH_API_KEY not set — API calls will fail. Get one at https://developer.company-information.service.gov.uk/get-started")
 
 
 # ── Models ──────────────────────────────────────────────────────────────────
@@ -84,7 +88,8 @@ class HealthResponse(BaseModel):
 async def _ch_get(path: str, params: dict = None) -> dict:
     """Call Companies House public API."""
     url = f"{CH_BASE}{path}"
-    async with httpx.AsyncClient(timeout=CH_TIMEOUT) as client:
+    headers = {"Authorization": CH_API_KEY} if CH_API_KEY else {}
+    async with httpx.AsyncClient(timeout=CH_TIMEOUT, headers=headers) as client:
         resp = await client.get(url, params=params)
         if resp.status_code == 404:
             return None
