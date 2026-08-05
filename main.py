@@ -101,7 +101,7 @@ def _summarise_company(raw: dict) -> CompanySummary:
     """Extract a CompanySummary from a raw CH response."""
     return CompanySummary(
         company_number=raw.get("company_number", ""),
-        name=raw.get("title", ""),
+        name=raw.get("company_name") or raw.get("title", ""),
         status=raw.get("company_status", ""),
         type=raw.get("company_type", ""),
         incorporation_date=raw.get("date_of_creation"),
@@ -159,6 +159,7 @@ async def get_company(company_number: str):
 
     # Build response
     summary = _summarise_company(profile)
+    summary.officers_count = officers_raw.get("total_results") if officers_raw else None
     return CompanyDetail(
         **summary.dict(),
         last_accounts_date=profile.get("last_full_members_list_date"),
@@ -166,7 +167,6 @@ async def get_company(company_number: str):
         confirmation_statement_due=profile.get("confirmation_statement", {}).get("next_due"),
         officers=officers,
         filing_history_summary=filings,
-        officers_count=officers_raw.get("total_results") if officers_raw else None,
     )
 
 
