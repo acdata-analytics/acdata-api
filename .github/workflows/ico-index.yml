@@ -1,0 +1,28 @@
+name: ICO register index
+
+# Rebuilds the compact ICO register index the check API loads at startup and
+# publishes it as the asset on the "ico-index" release. The API re-fetches it
+# daily, so a weekly rebuild keeps "could not find you" no more than a week stale.
+on:
+  schedule:
+    - cron: '15 5 * * 1'  # Monday 05:15 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build index from today's register
+        run: python ico_index.py build ico_index.bin
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ico-index ico_index.bin --clobber
